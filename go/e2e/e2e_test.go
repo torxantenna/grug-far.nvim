@@ -307,6 +307,7 @@ func TestHelp(t *testing.T) {
 		e.keys(esc, "g?")
 		e.see("Actions:")
 		e.see("Sync current result line text")
+		e.is("getbufvar(has('nvim') ? bufnr() : winbufnr(popup_list()[0]), '&filetype')", "grug-far-help")
 		e.keys("q")
 		e.notSee("Actions:")
 		e.is("&filetype", "grug-far")

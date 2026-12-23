@@ -188,12 +188,14 @@ function! grug_far#window#float(S, lines, title, config) abort
       call add(content, {'text': texts[i], 'props': props})
     endfor
     let [row, col] = win_screenpos(0)
-    return popup_create(content, extend({
+    let win = popup_create(content, extend({
           \ 'line': row, 'col': col + 2,
           \ 'minwidth': winwidth(0) - 6, 'maxwidth': winwidth(0) - 6,
           \ 'minheight': winheight(0) / 2, 'maxheight': winheight(0) / 2,
           \ 'title': a:title, 'border': [], 'padding': [0, 0, 0, 0], 'highlight': 'Normal',
-          \ 'mapping': 0, 'filter': function('s:popup_filter')}, a:config))
+          \ 'mapping': 0, 'filter': function('s:popup_filter'), 'filtermode': 'n'}, a:config))
+    call setbufvar(winbufnr(win), '&filetype', 'grug-far-help')
+    return win
   endif
   let buf = nvim_create_buf(v:false, v:true)
   call nvim_buf_set_lines(buf, 0, -1, v:false, texts)
@@ -206,7 +208,7 @@ function! grug_far#window#float(S, lines, title, config) abort
   endfor
   call setbufvar(buf, '&bufhidden', 'wipe')
   let win = s:open_float(buf, a:title, winheight(0) / 2, a:config)
-  setlocal wrap nomodifiable
+  setlocal wrap nomodifiable filetype=grug-far-help
   nnoremap <buffer> <nowait> <silent> q <Cmd>close<CR>
   nnoremap <buffer> <nowait> <silent> <Esc> <Cmd>close<CR>
   return win
@@ -218,6 +220,7 @@ function! s:open_float(buf, title, height, config) abort
         \ 'footer': a:title, 'footer_pos': 'center', 'border': 'rounded', 'style': 'minimal'}, a:config))
 endfunction
 
+" For Normal mode only: the command line that ":" opens gets its keys.
 function! s:popup_filter(win, key) abort
   let keys = {'j': "\<C-e>", "\<Down>": "\<C-e>", 'k': "\<C-y>", "\<Up>": "\<C-y>"}
   if a:key ==# 'q' || a:key ==# "\<Esc>"
@@ -269,7 +272,7 @@ function! grug_far#window#preview(S, loc) abort
         \ 'minwidth': winwidth(0) - 4, 'maxwidth': winwidth(0) - 4, 'minheight': height, 'maxheight': height,
         \ 'firstline': max([1, lnum - height / 2]), 'border': [], 'padding': [0, 1, 0, 1],
         \ 'highlight': 'Normal', 'title': ' ' . a:loc.filename . ' ', 'mapping': 0,
-        \ 'moved': 'any', 'filter': function('s:popup_filter')}, a:S.opts.previewWindow))
+        \ 'moved': 'any', 'filter': function('s:popup_filter'), 'filtermode': 'n'}, a:S.opts.previewWindow))
   if a:loc.lnum
     for match in get(a:loc, 'submatches', [])
       call matchaddpos('GrugFarCurrentMatch', [[lnum, match.col, max([1, match.end_col - match.col])]], 10, -1, {'window': win})
