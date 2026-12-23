@@ -1,144 +1,426 @@
-*grug-far*  simple to use find and replace plugin
-
-==============================================================================
-CONTENTS                                                     *grug-far-contents*
+*grug-far.txt*          Find and replace with ripgrep, in a buffer
+*grug-far*
 
     1. Introduction ......................... |grug-far-introduction|
-    2. Setup ................................ |grug-far-setup|
-    3. Commands ............................. |grug-far-commands|
-    4. Options .............................. |grug-far-opts|
-    5. API Overview ......................... |grug-far-api-overview|
-    6. Instance API Overview ................ |grug-far-instance-api-overview|
-    7. Filetype  ............................ |grug-far-filetype|
-    8. Highlights  .......................... |grug-far-highlights|
+    2. Commands ............................. |grug-far-commands|
+    3. Keys ................................. |grug-far-keys|
+    4. Options .............................. |grug-far-options|
+    5. Paths ................................ |grug-far-paths|
+    6. Replacement interpreter .............. |grug-far-interpreter|
+    7. Functions ............................ |grug-far-functions|
+    8. Actions .............................. |grug-far-actions|
+    9. File types ........................... |grug-far-filetype|
+   10. Highlights ........................... |grug-far-highlights|
 
 ==============================================================================
-INTRODUCTION                                             *grug-far-introduction*
+1. INTRODUCTION                                        *grug-far-introduction*
 
-grug-far adds search/replace inside a buffer to neovim. 
+grug-far searches with ripgrep, and shows the inputs and the results in one
+buffer. The results can be replaced, or edited as text and written back to
+their files.
+
+Requirements: ~
+- Vim 9.1 with |+job|, |+channel|, |+timers|, |+textprop| and |+popupwin|, or
+  Neovim 0.11
+- 'encoding' set to "utf-8"
+- goda.vim 0.23: https://github.com/Shougo/goda.vim
+- Go 1.26, to build the binary: this is done when it is first needed
+- ripgrep 14, or better 15: https://github.com/BurntSushi/ripgrep
+
+`:call grug_far#health()` tells what is missing.
+
+By default, the mappings start with |<LocalLeader>|, which is a backslash
+unless you set it: >vim
+    let maplocalleader = ','
+<
+==============================================================================
+2. COMMANDS                                                *grug-far-commands*
+
+:[range]GrugFar [engine]                                            *:GrugFar*
+    Opens a new grug-far buffer, in a vertical split unless a modifier such
+    as |:botright| is given. There can be several of them. With a visual
+    selection, it is what to search for. The only engine is "ripgrep".
+
+:[range]GrugFarWithin [engine]                                *:GrugFarWithin*
+    The same, but it searches and replaces within the selection or range.
 
 ==============================================================================
-SETUP                                                           *grug-far-setup*
+3. KEYS                                                        *grug-far-keys*
 
-Setup is way to override default plugin options that apply to all instances of
-the plugin. It's entirely optional.
->lua
-    require('grug-far').setup({ ... })
-<
-You can also do it like so if you prefer not calling a setup() function:
->lua
-    vim.g.grug_far = { ... }
-<
+These are the default mappings of the buffer, for Normal mode. They are
+changed with the "keymaps" option: |grug-far-option-keymaps|. |g?| shows them
+with what they do.
 
-See Also: ~
-|grug_far.setup()|
+    key               name in "keymaps"          action ~
+    <LocalLeader>r    replace                    replace all matches
+    <LocalLeader>s    syncLocations              write all edited lines back
+    <LocalLeader>l    syncLine                   the same, for this line
+    <LocalLeader>v    syncFile                   the same, for this file
+    <LocalLeader>n    syncNext                   the same for this line, then
+                                                 go to the next
+    <LocalLeader>p    syncPrev                   ... or the previous
+    <LocalLeader>j    applyNext                  write this line, remove it
+                                                 and go to the next
+    <LocalLeader>k    applyPrev                  ... or the previous
+    <LocalLeader>q    qflist                     open the |quickfix| list
+    <Enter>           gotoLocation               go to the match
+    <LocalLeader>o    openLocation               show the match, and stay here
+    <Down>            openNextLocation           show the next match
+    <Up>              openPrevLocation           show the previous match
+    <LocalLeader>i    previewLocation            show it in a window on top
+    <LocalLeader>t    historyOpen                open the history
+    <LocalLeader>a    historyAdd                 add this search to it
+    <Enter>           pickHistoryEntry           in the history: use an entry
+    <LocalLeader>f    refresh                    search again
+    <LocalLeader>b    abort                      stop what is running
+    <LocalLeader>c    close                      close the buffer
+    <LocalLeader>w    toggleShowCommand          show the ripgrep command
+    <LocalLeader>x    swapReplacementInterpreter |grug-far-interpreter|
+    <Tab>             nextInput                  go to the next input
+    <S-Tab>           prevInput                  go to the previous input
+    g?                help                       show the keys
 
-Note (keymaps): ~
-By default, grug-far, will use `<localleader>` for its buffer local keymaps
-as that is the vim recommended way for plugins. 
-See https://learnvimscriptthehardway.stevelosh.com/chapters/11.html#local-leader
-
-So make sure you have `<localleader>` configured. For example, to use `,` as the
-local leader you will need to have the following in your nvim configuration:
->lua
-    vim.g.maplocalleader = ','
-<
-
-==============================================================================
-COMMANDS                                                     *grug-far-commands*
-
-:GrugFar                                                               *GrugFar*
-
-Opens up a grug-far buffer in a split. Multiple such buffers can
-be opened, each with their potentially different searches and they will
-show up in your buffers list. In visual mode, it will pre-fill search
-with the current visual selection.
-
-:GrugFarWithin                                                   *GrugFarWithin*
-
-Same as :GrugFar, except that in visual mode, it will search and replace
-within the range.
+With a count, <Enter> and <LocalLeader>o use the result with that number.
 
 ==============================================================================
-API OVERVIEW                                             *grug-far-api-overview*
-
-In addition to the commands, grug-far offers a lua API that can give you more
-control over options, etc.
-For example, you can programmatically open a grug-far buffer like so:
->lua
-    require('grug-far').open(option_overrides)
+4. OPTIONS                                                  *grug-far-options*
+                                                                *g:grug_far*
+Options are set with the dictionary g:grug_far, or a call of
+|grug_far#setup()|. Those given to |grug_far#open()| come on top of them. >vim
+    let g:grug_far = {
+          \ 'startInInsertMode': v:false,
+          \ 'engines': {'ripgrep': {'extraArgs': '--hidden'}},
+          \ }
 <
+Searching: ~
 
-See Also: ~
-|grug_far.open()|
+debounceMs                  (500) time to wait after a change, in ms
+minSearchChars              (2) characters needed to search
+maxSearchMatches            (2000) stop after about that many; 0: never
+maxLineLength               (1000) trim longer result lines; -1: never
+normalModeSearch            (false) search when leaving Insert mode instead
+                            of while typing
+maxWorkers                  (4) files to edit at the same time
+engine                      ('ripgrep') the only one
+enabledEngines              (['ripgrep']) no effect yet
+engines.ripgrep.path        ('rg') the program
+engines.ripgrep.extraArgs   ('') arguments that are always passed
+engines.ripgrep.showReplaceDiff
+                            (true) show each match with its replacement,
+                            instead of the replacement only
+engines.ripgrep.placeholders
+                            texts for empty inputs, with the keys "enabled",
+                            "search", "replacement", "replacement_vimscript",
+                            "filesFilter", "flags" and "paths"
+engines.ripgrep.defaults    ({}) values for the inputs, as "prefills"
+enabledReplacementInterpreters
+                            (['default', 'vimscript'])
+replacementInterpreter      ('default') |grug-far-interpreter|
 
-Note: If the above is called while in visual mode, it will pre-fill current
-visual selection as search text. It will also set `--fixed-strings` flag as 
-selection can contain special characters.
+                                                        *grug-far-prefills*
+prefills                    ({}) what to fill in the inputs, with the keys
+                            "search", "replacement", "filesFilter", "flags"
+                            and "paths"
+visualSelectionUsage        ('prefill-search') what to do with a visual
+                            selection:
+                            "prefill-search": search for it
+                            "operate-within-range": search in it
+                            "auto-detect": search in it if it is linewise,
+                            and for it if it is not
+                            "ignore": nothing
 
-Note: In the rare case that if you want to pre-fill current visual selection
-from command mode (not recommended, this is only the case when creating a 
-keymapping where the right hand side is a string instead of a lua function), 
-you would have to use: 
->lua
-  :lua require('grug-far').with_visual_selection(option_overrides)
+Window: ~
+
+windowCreationCommand       ('vsplit') the command that opens the window
+instanceName                ('') name for |grug-far-functions|
+transient                   (false) wipe out the buffer when it is hidden
+staticTitle                 ('') title of the buffer
+maxSearchCharsInTitles      (30) how much of the search to show in the title
+startInInsertMode           (true)
+startCursorRow              (1) the line of the cursor at the start
+wrap                        (true) 'wrap'. In Vim, it is always true.
+breakindentopt              ('shift:6') 'breakindentopt'
+disableBufferLineNumbers    (true) reset 'number' and 'relativenumber'
+helpLine.enabled            (true) show the line with keys at the top
+showCompactInputs           (false) labels and inputs on the same line
+showInputsTopPadding        (true)
+showInputsBottomPadding     (true)
+showStatusIcon              (true)
+showEngineInfo              (true)
+showStatusInfo              (true)
+reportDuration              (true) tell how long a replace or sync took
+smartInputHandling          (true) make o, p and P stay in their input
+backspaceEol                (true) let <BS>, <Del>, CTRL-W and CTRL-U join
+                            lines
+resultsSeparatorLineChar    ('─')
+spinnerStates               list of texts for the icon while searching
+icons                       icons and other characters: "enabled" and those
+                            of autoload/grug_far/opts.vim
+folding.enabled             (true) fold the results of each file
+folding.foldlevel           (1) 'foldlevel': 0 to close them at first
+folding.foldcolumn          ('1') 'foldcolumn'
+folding.include_file_path   (false) put the file path in the fold
+helpWindow                  ({}) options for the window of the help, for
+                            |nvim_open_win()| in Neovim and |popup_create()|
+                            in Vim
+previewWindow               ({}) the same for the preview
+historyWindow               ({}) the same for the history, Neovim only: in
+                            Vim it is a split
+
+Results: ~
+
+resultLocation.showNumberLabel
+                            (true) number the results
+resultLocation.numberLabelPosition
+                            ('right_align') or "eol" or "inline"
+resultLocation.numberLabelFormat
+                            (' [%d]')
+highlightCurrentMatch       (true) highlight the match in the file opened
+centerOnNavigation          (true) put a match in the middle of the window
+openTargetWindow.preferredLocation
+                            ('left') where to open files: "left", "right",
+                            "above", "below", or "prev" for the window before
+openTargetWindow.exclude    ([]) windows not to use: file types, or functions
+                            that get a |window-ID| and return true for those
+openTargetWindow.useScratchBuffer
+                            (true) open files without starting language
+                            servers and such, until you go to them
+filePathConceal             function that gets {'file_path', 'window_width'}
+                            and returns [start, end], the bytes of the path
+                            to hide, or []. Only without "wrap".
+filePathConcealChar         ('…')
+lineNumberLabel             function that gets a dictionary and the options,
+                            and returns a list of [text, highlight] to show
+                            before a line. The dictionary has
+                            "line_number" and "column_number" (if any),
+                            "max_line_number_length",
+                            "max_column_number_length", "is_context" and
+                            "is_current_line".
+
+Mappings: ~
+                                                     *grug-far-option-keymaps*
+keymaps                     A dictionary for the names of |grug-far-keys|.
+                            The value has the key for each mode, such as
+                            {'n': '<LocalLeader>r', 'i': '<C-g>r'}. A string
+                            is for both modes; an empty one is for none: >vim
+    let g:grug_far = {'keymaps': {
+          \ 'replace': {'n': '<LocalLeader><Enter>'},
+          \ 'syncFile': '',
+          \ }}
 <
+History: ~
 
-See Also: ~
-|grug_far.with_visual_selection()|
+history.maxHistoryLines     (10000) older entries are removed
+history.historyDir          ('') directory of the file. If empty, it is
+                            "grug-far" in stdpath('state') in Neovim, and in
+                            $XDG_STATE_HOME/vim or ~/.local/state/vim in Vim.
+history.autoSave.enabled    (true) add entries automatically:
+history.autoSave.onReplace  (true)
+history.autoSave.onSyncAll  (true)
+history.autoSave.onBufDelete
+                            (true)
 
-The documentation for each particular  API function is provided through the
-lua language server and available here: |grug-far-api|.
+Hooks: ~
+                                                              *grug-far-hooks*
+hooks.on_before_edit_file   function that is called before a file is written,
+                            with {done} and {file}. {file} has "path" and
+                            "isBufferRange". It must call {done} once, with
+                            'success', or with 'error' and a message to stop.
+                            It can return a function that is called when the
+                            user aborts. See |grug_far#spawn_cmd_async()|.
+hooks.on_after_replace_all  function that is called after a replace, with the
+                            name of the instance
+onStatusChange              function that is called with the buffer number
+                            when |grug_far#get_status_info()| may have
+                            changed; by default it redraws the status lines
+onStatusChangeThrottleTime  (500) call it at most once in that time, in ms
 
 ==============================================================================
-INSTANCE API OVERVIEW                           *grug-far-instance-api-overview*
+5. PATHS                                                      *grug-far-paths*
 
-It is possible to operate on a particular grug-far instance. In order to 
-accomplish that, you first need to get hold of the instance, which you can
-acquire either by {instanceName} (as provided when opening the instance) or by
-providing the buffer number associated with the instance. You can also get any
-random first instance, which is useful in situations where you only have one
-active grug-far instance. See: |grug_far.get_instance()|
+The "Paths" input has files and directories, separated by white space or on
+lines of their own. A backslash comes before a space in a name. "~" and
+environment variables are expanded.
 
-example 1 (targeting instance with name 'my_precious'): ~
->lua
-    require('grug-far').open({ instanceName = 'my_precious' })
-    require('grug-far').get_instance('my_precious'):some_func()
+                                                     *grug-far-path-providers*
+These stand for a list of files:
+    <buflist>       the files of the listed buffers
+    <buflist-cwd>   those that are in the current directory
+    <qflist>        the files of the |quickfix| list
+    <loclist>       the files of the |location-list| of the window before
+
+The option "pathProviders" adds others. A function gets {'prevWin'}, the
+|window-ID| of the window before, and returns a list of paths: >vim
+    let g:grug_far = {'pathProviders': {
+          \ 'changed': {_ -> systemlist('git diff --name-only')},
+          \ }}
 <
-
-example 2 (targeting current buffer instance): ~
->lua
-    require('grug-far').get_instance(0):some_func()
-<
-
-A typical usage for the instance API is to create custom buffer local keybinds
-for the grug-far buffer. Here is an example that opens a result location and 
-immediately closes grug-far on `<C-enter>`:
->lua
-    vim.api.nvim_create_autocmd('FileType', {
-	group = vim.api.nvim_create_augroup('grug-far-keybindings', { clear = true }),
-	pattern = { 'grug-far' },
-	callback = function()
-	    vim.keymap.set('n', '<C-enter>', function()
-	        local inst = require('grug-far').get_instance(0)
-		inst:open_location()
-		inst:close()
-	    end, { buffer = true })
-	end,
-    })
-<
-
-The documentation for each particular instance API function is provided
-through the lua language server and available here: |grug-far-instance-api|.
+                                                       *grug-far-buffer-range*
+To search in a part of a buffer, |:GrugFarWithin| fills in a range: >
+    buffer-range=path/file:line:column-line:column
+<Lines count from 1 and columns from 0; an end column of -1 is the end of the
+line. The buffer is edited, and not written.
 
 ==============================================================================
-FILETYPE                                                     *grug-far-filetype*
+6. REPLACEMENT INTERPRETER                              *grug-far-interpreter*
 
-grug-far main buffers will have `filetype=grug-far`.
-grug-far history buffers will have `filetype=grug-far-history`
-grug-far help buffers will have `filetype=grug-far-help` 
+With the interpreter "vimscript", the "Replace" input is the body of a
+function. It is called with each match in the variable "match", and returns
+the text to replace it with: >vim
+    return toupper(match) .. '_' .. strlen(match)
+<
+<LocalLeader>x swaps between it and "default", where the replacement is that
+of ripgrep, with $1 or ${name} for groups. The search then starts when you
+leave Insert mode.
 
-This information is useful if you need filter/exclude them in any situations.
-Excluding seems to be necessary with copilot at the time of writing this.
+Note that the script runs while you search, and not only when you replace.
+
+==============================================================================
+7. FUNCTIONS                                              *grug-far-functions*
+
+Functions with an {instance} take the "instanceName" that it was opened with,
+or the number of its buffer, with 0 for the current buffer. Where it is
+optional, any instance is used without it, one in a window if possible.
+
+grug_far#setup({options})                                   *grug_far#setup()*
+    Sets the options for all instances, instead of |g:grug_far|.
+
+grug_far#open([{options}])                                   *grug_far#open()*
+    Opens a new instance, and returns its name. In Visual mode, the selection
+    is used as "visualSelectionUsage" says.
+
+grug_far#with_visual_selection([{options}])  *grug_far#with_visual_selection()*
+    The same with the last visual selection, for when Visual mode has ended.
+
+grug_far#toggle_instance({options})               *grug_far#toggle_instance()*
+    Hides the instance with the "instanceName" of {options}, or shows it, or
+    opens it if there is none.
+
+grug_far#has_instance({instance})                    *grug_far#has_instance()*
+grug_far#is_instance_open([{instance}])          *grug_far#is_instance_open()*
+    Whether it exists, and whether it is in a window.
+
+grug_far#hide_instance([{instance}])                *grug_far#hide_instance()*
+grug_far#kill_instance([{instance}])                *grug_far#kill_instance()*
+    Closes its window, and wipes out its buffer.
+
+grug_far#do({instance}, {action} [, {params}])                 *grug_far#do()*
+    Does one of |grug-far-actions|. Throws an error without that instance.
+
+grug_far#get_status_info([{instance}])            *grug_far#get_status_info()*
+    Returns a dictionary with "status" ('', "progress", "success" or
+    "error"), "stats" ("matches" and "files"), "actionMessage",
+    "engineType", "interpreterType", "normalModeSearch" and "inputs".
+    Without {instance}, it is that of the current buffer.
+
+grug_far#get_visual_selection()              *grug_far#get_visual_selection()*
+grug_far#get_visual_selection_as_range()
+                                    *grug_far#get_visual_selection_as_range()*
+    The visual selection as text, and as a |grug-far-buffer-range|.
+
+grug_far#get_last_history_entry([{file}])  *grug_far#get_last_history_entry()*
+    Returns a dictionary with "engine", "interpreter" and "inputs", which can
+    be used for |grug-far-prefills|. |v:null| if there is no history.
+
+grug_far#spawn_cmd_async({cmd}, {done})           *grug_far#spawn_cmd_async()*
+    Runs the list {cmd} for a hook: |grug-far-hooks|. Returns a function that
+    stops it. >vim
+    let g:grug_far = {'hooks': {'on_before_edit_file':
+          \ {done, file -> grug_far#spawn_cmd_async(['p4', 'edit', file.path], done)}}}
+<
+grug_far#health()                                          *grug_far#health()*
+    Shows what is there and what is missing.
+
+==============================================================================
+8. ACTIONS                                                  *grug-far-actions*
+
+These are for |grug_far#do()|. {params} is a dictionary, and all of its keys
+can be left out unless they are said to be needed. An instance that is hidden
+is shown first, except for "abort", "close", "hide" and "open_quickfix".
+
+    replace  sync_all  sync_line  sync_file  sync_next  sync_prev
+    search  abort  close  hide  open  help  open_quickfix
+    history_open  history_add
+    toggle_show_search_command  swap_replacement_interpreter
+
+goto_location, open_location, preview_location
+                    For the line of the cursor.
+goto, open_match    The same; "count": for the result with that number.
+open_next, open_prev
+                    Moves to the next or previous result and opens it.
+goto_match          Moves the cursor to the result with number "count".
+goto_next_match, goto_prev_match
+                    "wrap": go on at the other end; "includeUncounted": stop
+                    at lines without a number too.
+apply_next_change, apply_prev_change
+                    "open_location" (true): open the next one;
+                    "remove_synced" (true): remove the line written;
+                    "notify" (false): tell that it was written.
+goto_input          "name" (needed): "search", "replacement", "filesFilter",
+                    "flags" or "paths".
+goto_first_input, goto_next_input, goto_prev_input
+update_input_values "values" (needed): as |grug-far-prefills|; "clear"
+                    (false): empty the other inputs.
+toggle_flags        "flags" (needed): a list. Returns a list that tells for
+                    each whether it is on now.
+get_status_info     See |grug_far#get_status_info()|.
+
+For example, to have <C-g> open a result and close grug-far: >vim
+    function! s:open_and_close() abort
+      let buf = bufnr('%')
+      call grug_far#do(buf, 'open_location')
+      call grug_far#do(buf, 'close')
+    endfunction
+    autocmd FileType grug-far
+          \ nnoremap <buffer> <C-g> <Cmd>call <SID>open_and_close()<CR>
+<
+==============================================================================
+9. FILE TYPES                                              *grug-far-filetype*
+
+'filetype' is "grug-far" in the main buffers, "grug-far-history" in the
+history and "grug-far-help" in the help. This can be used to turn off other
+plugins in them.
+
+==============================================================================
+10. HIGHLIGHTS                                           *grug-far-highlights*
+
+These link to other groups, unless you define them: >
+    GrugFarHelpHeader                        ModeMsg
+    GrugFarHelpHeaderKey                     Identifier
+    GrugFarHelpWinHeader                     Title
+    GrugFarHelpWinActionPrefix               Title
+    GrugFarHelpWinActionText                 ModeMsg
+    GrugFarHelpWinActionKey                  Identifier
+    GrugFarInputLabel                        Title
+    GrugFarInputPlaceholder                  Comment
+    GrugFarResultsHeader                     Comment
+    GrugFarResultsStats                      Comment
+    GrugFarResultsActionMessage              ModeMsg
+    GrugFarResultsMatch                      DiffText
+    GrugFarResultsMatchAdded                 DiffAdd
+    GrugFarResultsMatchRemoved               DiffDelete
+    GrugFarResultsPath                       Underlined
+    GrugFarResultsLineNr                     LineNr
+    GrugFarResultsCursorLineNo               CursorLineNr
+    GrugFarResultsColumnNr                   GrugFarResultsLineNr
+    GrugFarResultsNumbersSeparator           GrugFarResultsLineNr
+    GrugFarResultsDiffSeparatorIndicator     Normal
+    GrugFarResultsCmdHeader                  Underlined
+    GrugFarResultsNumberLabel                Identifier
+    GrugFarResultsLongLineStr                Comment
+    GrugFarVisualBufrange                    Visual
+    GrugFarCurrentMatch                      DiffText
+<
+In Neovim, these link to DiagnosticError, DiagnosticWarn and NormalFloat, and in
+Vim to ErrorMsg, WarningMsg and Normal: >
+    GrugFarResultsError
+    GrugFarResultsWarning
+    GrugFarHelpWinActionDescription
+<
+These have colors of their own: >
+    GrugFarResultsChangeIndicator
+    GrugFarResultsRemoveIndicator
+    GrugFarResultsAddIndicator
+<
 
  vim:tw=78:ts=8:noet:ft=help:norl:

@@ -1,66 +1,37 @@
 # Contributing
 
-## Pre-Commit
+The Vim script in `plugin/` and `autoload/` is the UI, and the Go program in `go/` searches and edits
+files. They talk through [goda.vim](https://github.com/Shougo/goda.vim). When the calls between them change,
+increase the version in both `autoload/grug_far/rpc.vim` and `go/internal/app/app.go`.
 
-Install pre-commit as per https://pre-commit.com (might be possible through your package manager)
-Run :
-```bash
-$ pre-commit install
-```
-
-## Linting
-
-You'll need to install [stylua][stylua] and [selene][selene].
-
-```bash
-$ make lint
-```
+The two editors differ in how text is shown around the lines of a buffer: that is in
+`autoload/grug_far/mark/vim.vim` and `autoload/grug_far/mark/nvim.vim`.
 
 ## Testing
 
-This uses [mini.test][mini.test]
-
-To init the dependencies run
+You need Go 1.26 or later, ripgrep, and for the end-to-end tests `tmux`, Vim and Neovim.
 
 ```bash
-$ make prepare
+make test
 ```
 
-To run all tests just execute
+The end-to-end tests type keys in a real editor in a terminal, and look at the screen and the files. A test
+is skipped when its editor or `tmux` is not there. To choose the editors, set `GODA_VIM` and `GODA_NVIM`:
 
 ```bash
-$ make test
+GODA_NVIM=/path/to/nvim make test
 ```
-Please follow instructions to get right version of dependencies such as ripgrep and astgrep.
 
-To run specific test:
+To run one test, in one editor:
+
 ```bash
-$ make test dir=base file=test_search.lua
+make test-e2e run=TestSyncAll/nvim
 ```
 
-To run test at specific line:
+## Checks
+
 ```bash
-$ make test dir=base file=test_search.lua line=83
-```
-To update screenshots:
-```bash
-$ make test dir=base file=test_search.lua update_screenshots=true
+make lint
 ```
 
-## Github actions
-
-An Action will run all the tests and lints on Pull Request to main. Tests will be run using 
-a [stable][neovim-test-versions] version of Neovim.
-
-[stylua]: https://github.com/JohnnyMorganz/StyLua
-[selene]: https://kampfkarren.github.io/selene/cli/installation.html
-[entr]: https://eradman.com/entrproject/
-[luarocks]: https://luarocks.org/
-[busted]: https://olivinelabs.com/busted/
-[luassert]: https://github.com/Olivine-Labs/luassert
-[plenary]: https://github.com/nvim-lua/plenary.nvim
-[matcher_combinators]: https://github.com/m00qek/matcher_combinators.lua
-[integration-badge]: https://github.com/m00qek/plugin-template.nvim/actions/workflows/integration.yml/badge.svg
-[integration-runs]: https://github.com/m00qek/plugin-template.nvim/actions/workflows/integration.yml
-[neovim-test-versions]: .github/workflows/integration.yml#L17
-[mini.test]: https://github.com/echasnovski/mini.nvim/blob/main/readmes/mini-test.md
+A GitHub action runs the checks and the tests on pull requests to main.

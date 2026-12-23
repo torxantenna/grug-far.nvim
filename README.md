@@ -1,6 +1,6 @@
 # grug-far.nvim
 
-**F**ind **A**nd **R**eplace plugin for neovim
+**F**ind **A**nd **R**eplace plugin for Vim and Neovim, on [goda.vim][goda]
 
 <img width="500" alt="image" src="https://github.com/MagicDuck/grug-far.nvim/assets/95201/770900e2-36c6-488c-9117-5fcb514454cb">
 
@@ -8,19 +8,20 @@ Grug find! Grug replace! Grug happy!
 
 ## ✨ Features
 
-- Search using the **full power** of `rg` or `ast-grep`
-- Replace using almost the **full power** of `rg` or `ast-grep`. For example, for `rg`, some flags such as `--binary` and `--json`, etc. are [blacklisted][blacklistedReplaceFlags] in order to prevent unexpected output. The UI will warn you and prevent replace when using such flags.
+- Search using the **full power** of `rg`
+- Replace using almost the **full power** of `rg`. Some flags such as `--binary` and `--json`, etc. are [blacklisted][blacklistedReplaceFlags] in order to prevent unexpected output. The UI will warn you and prevent replace when using such flags.
 - Automatic debounced search or manual search on leaving insert mode (and normal mode changes)
 - Open search results in quickfix list
 - Goto file/line/column of match when pressing `<Enter>` in normal mode on lines in the results output (keybind configurable).
 - Inline edit result lines and sync them back to their originating file locations using a configurable keybinding.
 - Manual/auto-save search history and reload
-- Syntax highlighted search results
 - Search results folding
 - Multiline search & replace
 - Search/Replace within buffer range denoted by visual selection
 - "Preview" result source while "scrolling" through results 
-- Replace using lua interpreted replacement for each match
+- Replace each match with the result of a piece of Vim script
+
+_The screenshots are of the original Neovim version: the colors and some details differ._
 
 #### Searching:
 <img width="1261" alt="image" src="https://github.com/user-attachments/assets/4d0dae67-1d2e-438a-b295-b4ae8081fa03" />
@@ -43,21 +44,6 @@ Grug find! Grug replace! Grug happy!
 #### History:
 <img width="1252" alt="image" src="https://github.com/user-attachments/assets/ee96bea6-62bc-4c39-b924-e5d42e70196a">
 
-#### Ast-grep multiline search and replace:
-<img width="1254" alt="image" src="https://github.com/user-attachments/assets/1f07c536-ef41-476f-9a15-7f0715c0579c" />
-
-#### Ast-grep debug-query
-<img width="1251" alt="image" src="https://github.com/user-attachments/assets/20fab223-56b6-42ff-825b-0df3c0e8d625">
-
-#### Ripgrep with lua interpreted replacement
-<img width="1259" alt="image" src="https://github.com/user-attachments/assets/e2b9ca48-e0cc-49d1-b048-5042f40b774b" />
-
-#### Ast-grep with vimscript interpreted replacement
-<img width="1257" alt="image" src="https://github.com/user-attachments/assets/34eebeda-4e29-4fed-a751-eac3f879425c" />
-
-#### Ast-grep rules
-![image](https://github.com/user-attachments/assets/123c5c3e-85c1-45d3-89a1-167dc3376b62)
-
 </details>
 
 ### Video
@@ -69,47 +55,80 @@ Grug find! Grug replace! Grug happy!
 ## 🤔 Philosophy
 
 1. *strives for reduced mental overhead.* All actions you can take and as much help as possible is in your face (some configurable). Grug often forget how to do capture groups or which flag does what.
-2. *transparency.* Does not try to hide away the underlying tool. For instance, error messages from `rg` are shown as they are actually quite friendly when you mess up your regex. You can gradually learn `rg` or `ast-grep` flags or use existing knowledge from running it in the CLI. You can even input the `--help` flag to see the full `rg` help or the `--debug-query=ast` flag to debug your `ast-grep` query. Grug like!
+2. *transparency.* Does not try to hide away the underlying tool. For instance, error messages from `rg` are shown as they are actually quite friendly when you mess up your regex. You can gradually learn `rg` flags or use existing knowledge from running it in the CLI. You can even input the `--help` flag to see the full `rg` help. Grug like!
 3. *reuse muscle memory.* Does not try to block any type of buffer edits, such as deleting lines, etc. It's very easy to get such things wrong and when you do, Grug becomes unable to modify text in the middle of writing a large regex. Grug mad!! Only ensures graceful recovery in order to preserve basic UI integrity (possible due to the magic of extmarks). Recovery should be simple undo away. 
-4. *uniformity.* only uses one tool for both search and applying replace to keep things consistent. For example, does not combine `rg` with other tools like `sed`, even though `rg` does not support replacement directly. One should not have to worry about compatibility differences when writing regexes. Additionally it opens the door to use many fancy `rg` flags such as different regex engine that would not be possible in a mixed environment. There is currently one small exception for this due to the fact that `ast-grep` does not currently support something like a `--glob` flag, so we have to filter files through `rg`, but hopefully that can be rectified in the future.
+4. *uniformity.* only uses one tool for both search and applying replace to keep things consistent. For example, does not combine `rg` with other tools like `sed`, even though `rg` does not support replacement directly. One should not have to worry about compatibility differences when writing regexes. Additionally it opens the door to use many fancy `rg` flags such as different regex engine that would not be possible in a mixed environment.
 
 ## ⚡️ Requirements
 
-- Neovim >= **0.11.0** (please use tag 1.6.3 for nvim 0.10)
-- [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) >= 14 supported, >= 15 recommended 
-- a [Nerd Font](https://www.nerdfonts.com/) **_(optional)_**
-- [ast-grep](https://ast-grep.github.io) **_(optional)_** if you would like to use the `ast-grep` search engine. Version >= `0.36` recommended.
-- either [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) or [mini.icons](https://github.com/echasnovski/mini.icons) for file icons support **_(optional)_**
+- Vim >= **9.1** with `+job`, `+channel`, `+timers`, `+textprop` and `+popupwin`, or Neovim >= **0.11**
+- 'encoding' set to `utf-8`
+- [goda.vim][goda] 0.23
+- [Go](https://go.dev) >= **1.26**, to build the binary
+- [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) >= 14 supported, >= 15 recommended
+- a [Nerd Font](https://www.nerdfonts.com/) **_(optional)_**: without one, set `icons.enabled` to `v:false`
 
-Run `:checkhealth grug-far` if you see unexpected issues.
+Run `:call grug_far#health()` if you see unexpected issues.
 
 ## 📦 Installation & Configuration
 
-Using [lazy.nvim][lazy]:
-```lua
-  {
-    'MagicDuck/grug-far.nvim',
-    -- Note (lazy loading): grug-far.lua defers all it's requires so it's lazy by default
-    -- additional lazy config to defer loading is not really needed...
-    config = function()
-      -- optional setup call to override plugin options
-      -- alternatively you can set options with vim.g.grug_far = { ... }
-      require('grug-far').setup({
-        -- options, see Configuration section below
-        -- there are no required options atm
-      });
-    end
-  },
+Install this plugin and goda.vim with your plugin manager. For example, with [vim-plug](https://github.com/junegunn/vim-plug):
+```vim
+Plug 'Shougo/goda.vim', { 'tag': 'v0.23.0' }
+Plug 'torxantenna/grug-far.nvim'
 ```
 
-For configuration, see more details in [:h grug-far][docs] 
+The binary is built the first time it is needed, which takes a few seconds, and again after an update.
+
+Options are set with `g:grug_far` (or a call of `grug_far#setup()`). None are required:
+```vim
+let g:grug_far = {
+      \ 'startInInsertMode': v:false,
+      \ 'keymaps': {'replace': {'n': '<localleader>R'}},
+      \ }
+```
+
+For all of them, see [:h grug-far-options][docs].
 
 **Important Note:** Make sure you have `<localleader>` configured. By default, grug-far, will use `<localleader>` for its buffer local keymaps.
+
+### Coming from the Lua version
+
+This is a rewrite of [MagicDuck/grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) that also works in Vim. There is no Lua module any more:
+
+| Lua version | Now |
+| --- | --- |
+| `require('grug-far').setup({ ... })` | `let g:grug_far = { ... }` or `call grug_far#setup({ ... })` |
+| `require('grug-far').open({ ... })` | `call grug_far#open({ ... })` |
+| `.with_visual_selection({ ... })` | `grug_far#with_visual_selection({ ... })` |
+| `.toggle_instance({ ... })` | `grug_far#toggle_instance({ ... })` |
+| `.has_instance(x)`, `.is_instance_open(x)` | `grug_far#has_instance(x)`, `grug_far#is_instance_open(x)` |
+| `.hide_instance(x)`, `.kill_instance(x)` | `grug_far#hide_instance(x)`, `grug_far#kill_instance(x)` |
+| `.get_instance(x):open_location()` | `grug_far#do(x, 'open_location')` |
+| `.get_instance(x):goto_input('flags')` | `grug_far#do(x, 'goto_input', {'name': 'flags'})` |
+| `.get_instance(x):update_input_values(v, clear)` | `grug_far#do(x, 'update_input_values', {'values': v, 'clear': clear})` |
+| `.get_instance(x):toggle_flags(flags)` | `grug_far#do(x, 'toggle_flags', {'flags': flags})` |
+| `inst:when_ready(fn)` | not needed: an instance is ready when `grug_far#open()` returns |
+| `:checkhealth grug-far` | `:call grug_far#health()` |
+
+The options have the same names, with functions as Vim script Funcrefs. The history file is the same in Neovim.
+
+Not supported:
+- the `astgrep` and `astgrep-rules` engines
+- the `lua` replacement interpreter: use `vimscript`
+- tree-sitter highlighting of the results and inputs (`resultsHighlight`, `inputsHighlight`)
+- file icons (`icons.fileIconsProvider`)
+
+And in Vim only:
+- lines always wrap: `wrap` and `filePathConceal` have no effect
+- the help and stats lines have one color each
+- change indicators are shown before the line numbers, not in the sign column
+- the history opens in a split, and the preview is a popup that the cursor can't enter
 
 ## 🚀 Usage
 
 ### Opening and editing
-You can open a new *grug-far.nvim* vertical split buffer with the `:GrugFar` command.
+You can open a new *grug-far* vertical split buffer with the `:GrugFar` command.
 Note that command supports the typical `command-modifiers` like `botright`, `aboveleft`, etc. and visual ranges.
 In visual mode, the command will pre-fill the search string with the current visual selection.
 Note that if you would like to search and replace *within* the visual selection range, you should use `:GrugFarWithin` instead.
@@ -140,23 +159,20 @@ to a list of paths. Currently available `path providers` are:
 - `<buflist>`: expands to list of files corresponding to opened buffers
 - `<buflist-cwd>`: like `<buflist>`, but filtered down to files in cwd
 - `<qflist>`: expands to list of files corresponding to quickfix list
-- ... for a full list, see `:h grug-far-opts` and search for "path providers" ...
+- ... for a full list, see `:h grug-far-path-providers` ...
 
-Error messages from ripgrep/astgrep when entering invalid flags and so on are displayed to guide you along. 
+Error messages from ripgrep when entering invalid flags and so on are displayed to guide you along. 
 
 ### Replacing each match with the result of an interpreted script
 
 Some situations require the power of arbitrary code executed for each search match to determine the proper replacements.
-In those cases, you can use the `Swap Replacement Interpreter` action to switch to a desired replacement interpreter,
-such as `lua` or `vimscript`.
-For example, with the `lua` interpreter, this will allow you to write multi-line lua code, essentially the body of a lua function,
-in the `Replace:` input.
+In those cases, you can use the `Swap Replacement Interpreter` action to switch to the `vimscript` interpreter.
+The `Replace:` input is then the body of a Vim script function, which can have several lines.
 
-You can use `match` to refer to each match and need to `return` the value you want to be the replacement.
-In the case of the `astgrep` engine, you will also have access to the meta variables by accessing them through the
-`vars` table. e.g. `$A` is referred to by `vars.A`, `$$$ARGS` is referred to by `vars.ARGS`.
-
-It is a similar situation for the `vimscript` interpreter. 
+You can use `match` to refer to each match and need to `return` the value you want to be the replacement:
+```vim
+return toupper(match) .. '_' .. strlen(match)
+```
 
 ### Syncing results lines back to originating files
 
@@ -176,11 +192,10 @@ or some particular matches.
 
 _Note:_ sync is disabled when doing multiline replacement (`--multiline` flag)
 
+_Note:_ lines that are not shown as they are in the file (trimmed to `maxLineLength`, or not valid UTF-8) are never synced
+
 _Note:_ if you would like sync to work when doing a replacement with empty string, please add `--replace=`
 to the flags.
-
-_Note:_ sync is only supported by `ripgrep` engine. The following explanation on the difference between sync and replace 
-is `ripgrep` engine specific:
 
 If you don't edit the results list, `Sync All` and `Replace` have equivalent outcomes, except for one case. 
 When you do multi-line replace with `--multiline` and `--multiline-dot-all` flags, sync won't work so you 
@@ -221,11 +236,12 @@ Note that you can edit the history buffer and save just like any other buffer if
 The format of a history entry looks like:
 ```
 <optional comment, e.g. My special search>
-Engine: <astgrep|astgrep-rules|ripgrep>(|lua)?
+Engine: ripgrep(|vimscript)?
 Search: <text>
 Replace: <text>
 Files Filter: <text>
 Flags: <text>
+Paths: <text>
 ```
 where `<text>` can span multiple line with the aid of a "continuation prefix" (`| `). e.g.
 ```
@@ -233,7 +249,6 @@ Replace: something
 | additional replace text
 | more replace text
 ```
-Note that some engines might use other inputs. For example, `astgrep-rules` uses `Rules` instead of `Search` and does not have `Replace`.
 History entries are separated by one or more empty lines.
 
 _Note_: **grug-far** will ignore lines that do not start with the prefixes above
@@ -248,338 +263,137 @@ The command is shell-escaped, so you can copy and execute it in a shell manually
 ### Aborting
 If you inadvertently launched a wrong search/sync/replace or it's taking too long, you can abort early using the `Abort` action.
 
-### Swapping search engine
-You can swap search engines with the `Swap Engine` action. Currently `ripgrep` (default), `astgrep`, and `astgrep-rules` are supported. 
-The list of available engines is configurable if you would like to only include some in the swap cycle.
-
-`ripgrep` uses the `rg` CLI command to search and replace. See [ripgrep docs](https://github.com/BurntSushi/ripgrep) for more information about CLI options and regex syntax.
-
-`astgrep` and `astgrep-rules` are two different interfaces to the `ast-grep` CLI command. `astgrep` is limited to single [patterns](https://ast-grep.github.io/guide/pattern-syntax.html), with `astgrep run --pattern=<your_search_string>`. `astgrep-rules` takes YAML input to define [rules](https://ast-grep.github.io/guide/rule-config.html), run with `sg scan --inline-rules=<your_rules_yaml>`, which is more verbose but more powerful. See [ast-grep docs](https://ast-grep.github.io/guide/introduction.html) for more information. grug-far will attempt to pre-populate reasonable YAML boilerplate when selecting the `astgrep-rules` engine. If you've been working on a pattern with `astgrep`, then swap engine to `astgrep-rules`, grug-far will include your existing pattern in the rule so you can build on it from there.
-
 ### Closing
 When you are done, it is recommended to close the buffer with the configured keybinding (`<localleader>c` by default) 
 or just `:bd` in order to save on resources as some search results can be quite beefy in size. 
 The advantage of using the `Close` action as opposed to just `:bd` is that it will ask you to confirm if there is a replace/sync in progress, as those would be aborted.
 
-_Note_: If you open *grug-far* with the `transient = true` option, the buffer will be unlisted and fully deletes itself when not in use (i.e. when window is closed)
+_Note_: If you open *grug-far* with the `transient` option, the buffer will be unlisted and fully deletes itself when not in use (i.e. when window is closed)
 
 ### 🥪 Cookbook
 
 #### Launch with the current word under the cursor as the search string
-```lua
-:lua require('grug-far').open({ prefills = { search = vim.fn.expand("<cword>") } })
-```
-
-#### Launch with ast-grep engine
-```lua
-:lua require('grug-far').open({ engine = 'astgrep' })
+```vim
+:call grug_far#open({'prefills': {'search': expand('<cword>')}})
 ```
 
 #### Launch as a transient buffer which is both unlisted and fully deletes itself when not in use
-```lua
-:lua require('grug-far').open({ transient = true })
+```vim
+:call grug_far#open({'transient': v:true})
 ```
 
 #### Launch, limiting search/replace to current file
-```lua
-:lua require('grug-far').open({ prefills = { paths = vim.fn.expand("%") } })
+```vim
+:call grug_far#open({'prefills': {'paths': fnameescape(expand('%'))}})
 ```
 
 #### Launch with the current visual selection, searching only current file
-```lua
-:<C-u>lua require('grug-far').with_visual_selection({ prefills = { paths = vim.fn.expand("%") } })
+```vim
+xnoremap <leader>sf <Cmd>call grug_far#open({'prefills': {'paths': fnameescape(expand('%'))}})<CR>
 ```
 
 #### Launch, limiting search to the current buffer visual selection range
-```lua
-:GrugFarWithin
+```vim
+:'<,'>GrugFarWithin
 ```
-or as a keymap if you want to go fully lua:
-```lua
-vim.keymap.set({ 'n', 'x' }, '<leader>si', function()
-  require('grug-far').open({ visualSelectionUsage = 'operate-within-range' })
-end, { desc = 'grug-far: Search within range' })
+or as a mapping:
+```vim
+xnoremap <leader>si <Cmd>call grug_far#open({'visualSelectionUsage': 'operate-within-range'})<CR>
 ```
 or auto-detect to only limit the range if the visual selection is linewise, otherwise use the selection to pre-fill the search input:
-```lua
-vim.keymap.set({ 'n', 'x' }, '<leader>si', function()
-  require('grug-far').open({ visualSelectionUsage = 'auto-detect' })
-end, { desc = 'grug-far: Search within range' })
+```vim
+xnoremap <leader>si <Cmd>call grug_far#open({'visualSelectionUsage': 'auto-detect'})<CR>
 ```
 
-#### Launch, with @/ register value as the search query, falling back to visual selection
+#### Launch, with @/ register value as the search query
 Note that `@/` register holds your last `/` or `*`, etc search query.
-```lua
-vim.keymap.set({ 'n', 'x' }, '<leader>ss', function()
-  local search = vim.fn.getreg('/')
-  -- surround with \b if "word" search (such as when pressing `*`)
-  if search and vim.startswith(search, '\\<') and vim.endswith(search, '\\>') then
-    search = '\\b' .. search:sub(3, -3) .. '\\b'
-  elseif search and vim.startswith(search, '\\V') then
-    search = search:sub(3)
-  end
-  local inst = require('grug-far').open({
-    prefills = {
-      search = search,
-    },
-  })
-  inst:when_ready(function()
-    inst:goto_input('replacement')
-  end)
-end, { desc = 'grug-far: Search using @/ register value or visual selection' })
+```vim
+function! s:search_last() abort
+  let search = @/
+  if search =~# '^\\<.*\\>$'
+    " a "word" search, such as when pressing `*`
+    let search = '\b' . search[2:-3] . '\b'
+  elseif search =~# '^\\V'
+    let search = search[2:]
+  endif
+  let name = grug_far#open({'prefills': {'search': search}})
+  call grug_far#do(name, 'goto_input', {'name': 'replacement'})
+endfunction
+nnoremap <leader>ss <Cmd>call <SID>search_last()<CR>
 ```
-
 
 #### Launch, pre-filling with last history entry
-```lua
-vim.keymap.set({ 'n', 'x' }, '<leader>ss', function()
-  ---@type grug.far.OptionsOverride
-  local opts = {}
-  local entry = require('grug-far').get_last_history_entry()
-  if entry ~= nil then
-    opts.prefills = entry
-    opts.engine = entry.engine
-    opts.replacementInterpreter = entry.replacementInterpreter
-  end
-
-  require('grug-far').open(opts)
-end, { desc = 'grug-far: Search, pre-filling with last history entry' })
+```vim
+function! s:search_again() abort
+  let entry = grug_far#get_last_history_entry()
+  call grug_far#open(entry is v:null ? {} : {
+        \ 'prefills': entry.inputs,
+        \ 'replacementInterpreter': entry.interpreter,
+        \ })
+endfunction
+nnoremap <leader>sl <Cmd>call <SID>search_again()<CR>
 ```
 
 #### Toggle visibility of a particular instance and set title to a fixed string
-```lua
-:lua require('grug-far').toggle_instance({ instanceName="far", staticTitle="Find and Replace" })
+```vim
+:call grug_far#toggle_instance({'instanceName': 'far', 'staticTitle': 'Find and Replace'})
 ```
 
-#### Create a buffer local keybinding to toggle --fixed-strings flag
-```lua
-vim.api.nvim_create_autocmd('FileType', {
-  group =  vim.api.nvim_create_augroup('my-grug-far-custom-keybinds', { clear = true }),
-  pattern = { 'grug-far' },
-  callback = function()
-    vim.keymap.set('n', '<localleader>w', function()
-      local state = unpack(require('grug-far').get_instance(0):toggle_flags({ '--fixed-strings' }))
-      vim.notify('grug-far: toggled --fixed-strings ' .. (state and 'ON' or 'OFF'))
-    end, { buffer = true })
-  end,
-})
-```
+#### Create buffer local mappings
+To toggle the `--fixed-strings` flag, to open a result location and immediately close grug-far, and to jump back to the first input:
+```vim
+function! s:toggle_fixed_strings() abort
+  let [on] = grug_far#do(0, 'toggle_flags', {'flags': ['--fixed-strings']})
+  echo 'grug-far: toggled --fixed-strings' on ? 'ON' : 'OFF'
+endfunction
 
-#### Create a buffer local keybinding to open a result location and immediately close grug-far.nvim
-```lua
-vim.api.nvim_create_autocmd('FileType', {
-  group = vim.api.nvim_create_augroup('grug-far-keybindings', { clear = true }),
-  pattern = { 'grug-far' },
-  callback = function()
-    vim.keymap.set('n', '<C-enter>', function()
-      require('grug-far').get_instance(0):open_location()
-      require('grug-far').get_instance(0):close()
-    end, { buffer = true })
-  end,
-})
-```
+function! s:open_and_close() abort
+  let buf = bufnr('%')
+  call grug_far#do(buf, 'open_location')
+  call grug_far#do(buf, 'close')
+endfunction
 
-#### Create a buffer local keybinding to jump back to first input
-``` lua
-vim.api.nvim_create_autocmd('FileType', {
-  group = vim.api.nvim_create_augroup('grug-far-keymap', { clear = true }),
-  pattern = { 'grug-far' },
-  callback = function()
-    -- jump back to first input by hitting left arrow in normal mode:
-    vim.keymap.set('n', '<left>', function()
-      require('grug-far').get_instance(0):goto_first_input()
-    end, { buffer = true })
-  end,
-})
+function! s:grug_far_mappings() abort
+  nnoremap <buffer> <localleader>z <Cmd>call <SID>toggle_fixed_strings()<CR>
+  nnoremap <buffer> <C-g> <Cmd>call <SID>open_and_close()<CR>
+  nnoremap <buffer> <left> <Cmd>call grug_far#do(0, 'goto_first_input')<CR>
+endfunction
+
+augroup my_grug_far
+  autocmd!
+  autocmd FileType grug-far call s:grug_far_mappings()
+augroup END
 ```
 
 #### Run a command (p4 edit <file>) before each file is modified on replace/sync
-```lua
-require('grug-far').open({ hooks = {
-  on_before_edit_file = function(on_finish, file)
-    return require('grug-far').spawn_cmd_async({
-      cmd_path = 'p4',
-      args = { 'edit', file.path},
-      on_finish = on_finish,
-    })
-  end,
-}})
+```vim
+let g:grug_far = {'hooks': {
+      \ 'on_before_edit_file': {done, file -> grug_far#spawn_cmd_async(['p4', 'edit', file.path], done)},
+      \ }}
 ```
 
-*NOTE:* `spawn_cmd_async` is provided as a convenience that also handles abort (it returns abort function),
+*NOTE:* `grug_far#spawn_cmd_async()` is provided as a convenience that also handles abort (it returns abort function),
 but you can implement your own logic of course.
 
-#### Add neo-tree integration to open search limited to focused directory or file
-
-Create a hotkey `z` in `neo-tree` that will create/open a named instance of grug-far with the current directory of the file or directory in focus. On the second trigger, path of the grug-far instance will be updated, leaving other fields intact.
-
-<details>
-<summary>Neo tree lazy plugin setup</summary>
-
-Small video of it in action: https://github.com/MagicDuck/grug-far.nvim/issues/165#issuecomment-2257439367
-
-```lua
-return {
-  "nvim-neo-tree/neo-tree.nvim",
-  dependencies = "nvim-tree/nvim-web-devicons",
-  config = function()
-    local function open_grug_far(prefills)
-      local grug_far = require("grug-far")
-
-      if not grug_far.has_instance("explorer") then
-        grug_far.open({ instanceName = "explorer" })
-      else
-        grug_far.get_instance('explorer'):open()
-      end
-      -- doing it seperately because multiple paths doesn't open work when passed with open
-      -- updating the prefills without clearing the search and other fields
-      grug_far.get_instance('explorer'):update_input_values(prefills, false)
-    end
-    require("neo-tree").setup {
-      commands = {
-        -- create a new neo-tree command
-        grug_far_replace = function(state)
-          local node = state.tree:get_node()
-          local prefills = {
-            -- also escape the paths if space is there
-            -- if you want files to be selected, use ':p' only, see filename-modifiers
-            paths = node.type == "directory" and vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":p"))
-        or vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":h")),
-          }
-          open_grug_far(prefills)
-        end,
-        -- https://github.com/nvim-neo-tree/neo-tree.nvim/blob/fbb631e818f48591d0c3a590817003d36d0de691/doc/neo-tree.txt#L535
-        grug_far_replace_visual = function(state, selected_nodes, callback)
-          local paths = {}
-          for _, node in pairs(selected_nodes) do
-            -- also escape the paths if space is there
-            -- if you want files to be selected, use ':p' only, see filename-modifiers
-            local path = node.type == "directory" and vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":p"))
-        or vim.fn.fnameescape(vim.fn.fnamemodify(node:get_id(), ":h"))
-            table.insert(paths, path)
-          end
-          local prefills = { paths = table.concat(paths, "\n") }
-          open_grug_far(prefills)
-        end,
-      },
-      window = {
-        mappings = {
-          -- map our new command to z
-          z = "grug_far_replace",
-        },
-      },
-      -- rest of your config
-    }
-  end,
-}
+#### Search in the directory of a file explorer
+This opens one instance, named "explorer". When it is used again, the paths of that instance are updated, leaving other fields intact.
+Call it with the directory that your file explorer shows, for example `b:netrw_curdir` in netrw:
+```vim
+function! s:search_in(dir) abort
+  if !grug_far#has_instance('explorer')
+    call grug_far#open({'instanceName': 'explorer', 'staticTitle': 'Find and Replace from Explorer'})
+  endif
+  call grug_far#do('explorer', 'open')
+  call grug_far#do('explorer', 'update_input_values', {'values': {'paths': fnameescape(a:dir)}})
+endfunction
+autocmd FileType netrw nnoremap <buffer> gs <Cmd>call <SID>search_in(b:netrw_curdir)<CR>
 ```
-</details>
-
-#### Add oil.nvim integration to open search limited to focused directory
-
-Create a hotkey `gs` in `oil.nvim` that will create/open a named instance of grug-far with the current directory in focus. On the second trigger, path of the grug-far instance will be updated, leaving other fields intact.
-
-<details>
-<summary>Oil explorer lazy plugin setup</summary>
-
-```lua
-return {
-  "stevearc/oil.nvim",
-  config = function()
-    local oil = require "oil"
-    oil.setup {
-      keymaps = {
-        -- create a new mapping, gs, to search and replace in the current directory
-        gs = {
-          callback = function()
-            -- get the current directory
-            local prefills = { paths = oil.get_current_dir() }
-
-            local grug_far = require "grug-far"
-            -- instance check
-            if not grug_far.has_instance "explorer" then
-              grug_far.open {
-                instanceName = "explorer",
-                prefills = prefills,
-                staticTitle = "Find and Replace from Explorer",
-              }
-            else
-              grug_far.get_instance('explorer'):open()
-              -- updating the prefills without clearing the search and other fields
-              grug_far.get_instance('explorer'):update_input_values(prefills, false)
-            end
-          end,
-          desc = "oil: Search in directory",
-        },
-      },
-      -- rest of your config
-    }
-  end,
-}
-```
-</details>
-
-#### Add mini.files integration to open search limited to focused directory
-
-Create a hotkey `gs` in `mini.files` that will create/open a named instance of grug-far with the current directory in focus. On the second trigger, the path of the grug-far instance will be updated, leaving other fields intact.
-
-<details>
-<summary>MiniFiles explorer lazy plugin setup</summary>
-
-```lua
-return {
-  "echasnovski/mini.files",
-  config = function()
-    local MiniFiles = require "mini.files"
-
-    MiniFiles.setup({
-      -- your config
-    })
-
-    
-    local files_grug_far_replace = function(path)
-      -- works only if cursor is on the valid file system entry
-      local cur_entry_path = MiniFiles.get_fs_entry().path
-      local prefills = { paths = vim.fs.dirname(cur_entry_path) }
-
-      local grug_far = require "grug-far"
-
-      -- instance check
-      if not grug_far.has_instance "explorer" then
-        grug_far.open {
-          instanceName = "explorer",
-          prefills = prefills,
-          staticTitle = "Find and Replace from Explorer",
-        }
-      else
-        grug_far.get_instance('explorer'):open()
-        -- updating the prefills without crealing the search and other fields
-        grug_far.get_instance('explorer'):update_input_values(prefills, false)
-      end
-    end
-
-    vim.api.nvim_create_autocmd("User", {
-      pattern = "MiniFilesBufferCreate",
-      callback = function(args)
-        vim.keymap.set("n", "gs", files_grug_far_replace, { buffer = args.data.buf_id, desc = "Search in directory" })
-      end,
-    })
-  end,
-}
-```
-</details>
 
 ## ❓ Q&A
 
 #### 1. Getting RPC[Error] ... Document for URI could not be found: file:///.../Grug%20FAR%20-%20...
-Chances are that you are using copilot.nvim and the fix is to exclude `grug-far` file types in copilot config:
-```lua
-filetypes = {
-  ["grug-far"] = false,
-  ["grug-far-history"] = false,
-  ["grug-far-help"] = false,
-}
-```
+Chances are that you are using copilot.nvim and the fix is to exclude the file types `grug-far`, `grug-far-history` and
+`grug-far-help` in its `filetypes` option.
 
 ## 📦 Similar Plugins / Inspiration
 
@@ -589,9 +403,9 @@ filetypes = {
 - [plugin-template.nvim][neovim-plugin-template]: super handy template, this plugin is based on it! 
 
 [docs]: doc/grug-far.txt
-[highlights]: lua/grug-far/highlights.lua
+[goda]: https://github.com/Shougo/goda.vim
 [lazy]: https://github.com/folke/lazy.nvim
 [spectre]: https://github.com/nvim-pack/nvim-spectre
 [telescope]: https://github.com/nvim-telescope/telescope.nvim
-[blacklistedReplaceFlags]: lua/grug-far/engine/ripgrep/blacklistedReplaceFlags.lua 
+[blacklistedReplaceFlags]: go/internal/rg/args.go
 [neovim-plugin-template]: https://github.com/m00qek/plugin-template.nvim/tree/main
