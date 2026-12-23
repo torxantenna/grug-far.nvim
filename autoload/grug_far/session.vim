@@ -245,6 +245,7 @@ endfunction
 
 function! s:insert_leave(id) abort
   let S = s:sessions[a:id]
+  call grug_far#fold#insert_leave(S)
   if S.normal_mode_search
     call grug_far#session#changed(S)
     call grug_far#session#inputs_changed(S)

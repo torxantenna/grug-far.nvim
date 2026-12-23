@@ -1,8 +1,10 @@
 package e2e
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 // open opens an instance named "x" with the options, in Normal mode.
@@ -357,5 +359,43 @@ func TestBackspaceEol(t *testing.T) {
 		e.is("&backspace", "indent,start")
 		e.keys(":wincmd p\n")
 		e.is("&backspace", "indent,eol,start")
+	})
+}
+
+// Without a binary, goda.vim builds it when the plugin is opened. The first key
+// after that is not lost, as it was when the folds were updated with ":normal".
+func TestBuild(t *testing.T) {
+	cache, err := exec.Command("go", "env", "GOCACHE").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := config{files: sample, vimrc: strings.Join([]string{
+		"unlet g:grug_far#binary",
+		"let $GOCACHE = '" + strings.TrimSpace(string(cache)) + "'",
+		"let $XDG_CACHE_HOME = tempname()",
+	}, "\n")}
+	both(t, c, func(t *testing.T, e *editor) {
+		// Shown when the build is done.
+		for end := time.Now().Add(time.Minute); !strings.Contains(e.screen(), "e.g. foo"); time.Sleep(50 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal("it was not built")
+			}
+		}
+		time.Sleep(300 * time.Millisecond)
+		e.keys("foo")
+		e.see("4 matches")
+		e.keys(esc)
+		e.inputs("foo", "", "", "", "")
+		e.is("len(glob($XDG_CACHE_HOME .. '/**/grug-far', 1, 1)) > 0", 1)
+	})
+}
+
+// The editors compute no folds in Insert mode.
+func TestFoldAfterInsert(t *testing.T) {
+	both(t, config{files: map[string]string{"a.txt": oneFile}}, func(t *testing.T, e *editor) {
+		e.keys("foo")
+		e.see("3 matches")
+		e.keys(esc)
+		e.is("map(range(6, 9), 'foldlevel(v:val)')", []int{0, 1, 1, 1})
 	})
 }

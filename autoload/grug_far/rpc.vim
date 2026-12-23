@@ -6,6 +6,7 @@ let s:version = 1
 
 let s:root = expand('<sfile>:p:h:h:h')
 let s:plugin = v:null
+let s:started = 0
 
 function! grug_far#rpc#register() abort
   if s:plugin is v:null
@@ -23,7 +24,19 @@ endfunction
 
 function! grug_far#rpc#notify(method, ...) abort
   call grug_far#rpc#register()
-  call call('goda#notify', ['grug_far', a:method] + a:000)
+  let args = ['grug_far', a:method] + a:000
+  if s:started
+    call call('goda#notify', args)
+    return
+  endif
+  " The binary may be built now, which takes a while. The messages about it are
+  " in :messages only, or they may ask for Enter.
+  redraw
+  echo 'grug-far: starting, and building the binary if needed...'
+  silent call call('goda#notify', args)
+  let s:started = 1
+  redraw
+  echo ''
 endfunction
 
 " Starts a task of a session: an error here ends it.

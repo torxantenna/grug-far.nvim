@@ -13,12 +13,23 @@ function! grug_far#fold#setup(S) abort
   let &l:foldtext = 'grug_far#fold#text(' . a:S.id . ')'
 endfunction
 
-" Computes the folds again.
+" Computes the folds again. Not with "normal! zx": when a search ends while the
+" user types, ":normal" takes the place of a key. In Neovim, an option that is
+" set to the value it has does nothing.
 function! grug_far#fold#update(S) abort
   let win = bufwinid(a:S.buf)
   if a:S.opts.folding.enabled && win != -1
     let a:S.folds = {}
-    call win_execute(win, 'let b:grug_far_view = winsaveview() | execute "normal! zx" | call winrestview(b:grug_far_view) | unlet b:grug_far_view')
+    " In Insert mode the editor computes none: again when it ends.
+    let a:S.folds_late = mode() =~# '^[iR]'
+    call win_execute(win, 'let b:grug_far_view = winsaveview() | setlocal foldmethod=manual foldmethod=expr | let &l:foldlevel += 1 | let &l:foldlevel -= 1 | call winrestview(b:grug_far_view) | unlet b:grug_far_view')
+  endif
+endfunction
+
+function! grug_far#fold#insert_leave(S) abort
+  if get(a:S, 'folds_late', 0)
+    call grug_far#fold#update(a:S)
+    let a:S.folds_late = 0
   endif
 endfunction
 
