@@ -131,6 +131,7 @@ function! s:do_abort(S, _) abort
   let a:S.status = ''
   let a:S.message = type . ' aborted!'
   call grug_far#render#header(a:S)
+  call grug_far#fold#update(a:S)
   if type !=# 'search'
     call s:checktime()
   endif

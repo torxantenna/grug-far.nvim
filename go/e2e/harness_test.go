@@ -129,7 +129,9 @@ func start(t *testing.T, name string, c config) *editor {
 	}
 	if open != "-" {
 		e.keys(open)
-		e.see("Search:")
+	}
+	if strings.ContainsAny(open, "\a") || strings.Contains(open, ":GrugFar") || strings.HasSuffix(open, "GrugFarWithin\n") {
+		e.see("Paths:")
 	}
 	return e
 }
@@ -258,7 +260,7 @@ func (e *editor) is(expr string, want any) {
 // idle waits until no search is running or about to.
 func (e *editor) idle() {
 	e.t.Helper()
-	e.is("[grug_far#session#find(v:null).task, timer_info(grug_far#session#find(v:null).timer)]", []any{map[string]any{}, []any{}})
+	e.is("[len(grug_far#session#find(v:null).task), len(timer_info(grug_far#session#find(v:null).timer))]", []int{0, 0})
 }
 
 // inputs waits until the inputs have these values: the search, replacement,

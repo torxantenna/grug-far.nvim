@@ -321,7 +321,8 @@ function! s:highlight_range(S) abort
   try
     let range = grug_far#paths#range(grug_far#inputs#value(a:S, 'paths'))
   catch /^grug-far:/
-    return " the search shows it
+    " The search shows it.
+    return
   endtry
   if empty(range) || bufnr('%') != a:S.buf
     return

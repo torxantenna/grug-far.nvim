@@ -24,21 +24,20 @@ endfunction
 
 function! grug_far#fold#expr(id) abort
   let S = grug_far#session#by_id(a:id)
-  if empty(S)
+  if empty(S) || S.folds is v:null || v:lnum < get(S.starts, 'header', 1)
     return 0
   endif
-  let tick = getbufvar(S.buf, 'changedtick')
-  if get(S.folds, 'tick', -1) != tick
+  let total = line('$')
+  if get(S.folds, 'total', -1) != total
     " All the lines at once, as Vim asks for one after the other.
-    let S.folds = {'tick': tick, 'lines': {}, 'header': grug_far#inputs#header(S)}
-    let with_path = S.opts.folding.include_file_path
-    for [lnum, _, loc] in grug_far#results#locations(S, S.folds.header, grug_far#util#line_count(S.buf))
-      if loc.lnum || with_path
+    let S.folds = {'total': total, 'lines': {}}
+    for [lnum, _, loc] in grug_far#results#locations(S, S.starts.header, total)
+      if loc.lnum || S.opts.folding.include_file_path
         let S.folds.lines[lnum] = 1
       endif
     endfor
   endif
-  return has_key(S.folds.lines, v:lnum) || (v:lnum > S.folds.header && getline(v:lnum) ==# ' ') ? 1 : 0
+  return has_key(S.folds.lines, v:lnum) || getline(v:lnum) ==# ' ' ? 1 : 0
 endfunction
 
 function! grug_far#fold#text(id) abort

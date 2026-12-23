@@ -20,13 +20,21 @@ function! grug_far#mark#vim#type(kind, group) abort
   return name
 endfunction
 
-" Removes the properties of a kind, from all lines or the one given.
+" Removes the properties of a kind, from all lines or the lines given.
 function! s:remove(buf, kind, ...) abort
   if !has_key(s:types, a:kind)
     return
   endif
   let args = [{'types': s:types[a:kind], 'bufnr': a:buf, 'all': v:true}]
-  call call('prop_remove', args + (a:0 ? [a:1, a:1] : []))
+  call call('prop_remove', args + a:000)
+endfunction
+
+" The last line that what was shown for the inputs may have moved to, with the
+" lines added since. (Looking for it in all of the results takes long.)
+function! s:last(S) abort
+  let total = grug_far#util#line_count(a:S.buf)
+  let last = get(a:S, 'marks_last', total)
+  return min([total, last + max([0, total - get(a:S, 'marks_total', total)])])
 endfunction
 
 function! s:join(chunks) abort
@@ -71,8 +79,8 @@ function! grug_far#mark#vim#input_set(S, name, lnum, above, sign) abort
   let a:S.tracked[a:name] = a:lnum
   let kind = 'input-' . a:name
   let label = 'label-' . a:name
-  call s:remove(a:S.buf, kind)
-  call s:remove(a:S.buf, label)
+  call s:remove(a:S.buf, kind, 1, s:last(a:S))
+  call s:remove(a:S.buf, label, 1, s:last(a:S))
   call prop_add(a:lnum, 1, {'type': grug_far#mark#vim#type(kind, ''), 'id': a:S.input_ids[a:name], 'bufnr': a:S.buf})
   " A line above has a single highlight: that of its first text.
   for chunks in a:above
@@ -82,6 +90,10 @@ function! grug_far#mark#vim#input_set(S, name, lnum, above, sign) abort
   endfor
   if !empty(a:sign)
     call prop_add(a:lnum, 1, {'type': grug_far#mark#vim#type(label, a:sign[1]), 'text': a:sign[0], 'bufnr': a:S.buf})
+  endif
+  if a:name ==# 'header'
+    let a:S.marks_last = a:lnum
+    let a:S.marks_total = grug_far#util#line_count(a:S.buf)
   endif
 endfunction
 
@@ -101,7 +113,7 @@ endfunction
 
 function! grug_far#mark#vim#placeholder(S, name, lnum, text) abort
   let kind = 'placeholder-' . a:name
-  call s:remove(a:S.buf, kind)
+  call s:remove(a:S.buf, kind, 1, s:last(a:S))
   if a:text !=# ''
     call prop_add(a:lnum, 0, {'type': grug_far#mark#vim#type(kind, 'GrugFarInputPlaceholder'),
           \ 'text': a:text, 'text_align': 'after', 'bufnr': a:S.buf})
@@ -109,9 +121,9 @@ function! grug_far#mark#vim#placeholder(S, name, lnum, text) abort
 endfunction
 
 function! grug_far#mark#vim#line_set(S, lnum, id, before, sign, after) abort
-  call s:remove(a:S.buf, 'before', a:lnum)
+  call s:remove(a:S.buf, 'before', a:lnum, a:lnum)
   if a:id
-    call s:remove(a:S.buf, 'location', a:lnum)
+    call s:remove(a:S.buf, 'location', a:lnum, a:lnum)
     call prop_add(a:lnum, 1, {'type': grug_far#mark#vim#type('location', ''), 'id': a:id, 'bufnr': a:S.buf})
   endif
   " Vim keeps the sign of a deleted line, on the next one: show the sign in the

@@ -57,9 +57,9 @@ function! grug_far#results#clear(S) abort
   let a:S.current = 0
   call grug_far#mark#clear_results(a:S)
   call grug_far#mark#clear(a:S.buf, 'results')
+  let a:S.folds = v:null
   call grug_far#util#set_lines(a:S.buf, grug_far#inputs#header(a:S), grug_far#util#line_count(a:S.buf), [''])
   let a:S.empty = 1
-  let a:S.folds = {}
   call grug_far#render#header(a:S)
 endfunction
 
@@ -72,9 +72,10 @@ function! s:append(S, lines) abort
     let last = grug_far#util#line_count(a:S.buf)
     let first = last + 1
   endif
+  " No folds until all results are there: Vim asks for them at every change.
+  let a:S.folds = v:null
   call grug_far#util#set_lines(a:S.buf, first, last, a:lines)
   let a:S.empty = 0
-  let a:S.folds = {}
   return first
 endfunction
 

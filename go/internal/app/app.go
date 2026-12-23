@@ -184,9 +184,9 @@ func (t *running) sendResults(ctx context.Context, res engine.Results) {
 	}
 }
 
-func (t *running) sendProgress(ctx context.Context, last bool) {
+func (t *running) sendProgress(ctx context.Context, now bool) {
 	t.mu.Lock()
-	if (t.total == 0 && t.done == 0 && t.message == "") || (!last && time.Since(t.sent) < 40*time.Millisecond) {
+	if (t.total == 0 && t.done == 0 && t.message == "") || (!now && time.Since(t.sent) < 40*time.Millisecond) {
 		t.mu.Unlock()
 		return
 	}
@@ -196,21 +196,22 @@ func (t *running) sendProgress(ctx context.Context, last bool) {
 	_ = t.call(ctx, "progress", done, total, message)
 }
 
-func (t *running) update(f func()) {
+func (t *running) update(now bool, f func()) {
 	t.mu.Lock()
 	f()
 	t.mu.Unlock()
-	t.sendProgress(context.Background(), false)
+	t.sendProgress(context.Background(), now)
 }
 
 // Total implements engine.Progress.
-func (t *running) Total(n int) { t.update(func() { t.total += n; t.message = "" }) }
+func (t *running) Total(n int) { t.update(false, func() { t.total += n; t.message = "" }) }
 
 // Done implements engine.Progress.
-func (t *running) Done(n int) { t.update(func() { t.done += n; t.message = "" }) }
+func (t *running) Done(n int) { t.update(false, func() { t.done += n; t.message = "" }) }
 
-// Message implements engine.Progress.
-func (t *running) Message(msg string) { t.update(func() { t.message = msg }) }
+// Message implements engine.Progress. It is what is waited for next, so it is
+// always sent.
+func (t *running) Message(msg string) { t.update(true, func() { t.message = msg }) }
 
 // Eval implements engine.Editor.
 func (t *running) Eval(ctx context.Context, script string, matches []string) ([]string, error) {
